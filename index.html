@@ -543,7 +543,6 @@
 
     <!-- ==================== JAVASCRIPT ==================== -->
     <script>
-        // COLE AQUI A URL DO SEU GOOGLE APPS SCRIPT (terminada em /exec)
         const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz0fYT0a85wmk4Gv22p3AGsbCGYuBHS72QxgexQ_dT6THfKjBimGzCxMYTKhB_Y6Q1C7w/exec';
 
         const SESSION_KEY = 'campocheck_session_v1';
@@ -604,21 +603,21 @@
 
             errorBox.classList.add('hidden');
 
-            if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes('COLE_AQUI')) {
-                errorBox.textContent = 'Configure a URL do Apps Script no código antes de entrar.';
-                errorBox.classList.remove('hidden');
-                return;
-            }
-
             btnSubmit.disabled = true;
             btnText.textContent = 'Validando na planilha...';
 
             try {
                 const resp = await fetch(APPS_SCRIPT_URL, {
                     method: 'POST',
+                    redirect: 'follow',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8'
+                    },
                     body: JSON.stringify({ usuario, senha })
                 });
-                const data = await resp.json();
+
+                const textoResposta = await resp.text();
+                const data = JSON.parse(textoResposta);
 
                 if (data.autenticado) {
                     currentUser = data;
@@ -630,7 +629,8 @@
                     errorBox.classList.remove('hidden');
                 }
             } catch (err) {
-                errorBox.textContent = 'Falha de conexão com a planilha. Verifique a internet.';
+                console.error('Erro detalhado:', err);
+                errorBox.textContent = 'Erro de comunicação: verifique se o Apps Script está implantado como "Qualquer pessoa".';
                 errorBox.classList.remove('hidden');
             } finally {
                 btnSubmit.disabled = false;

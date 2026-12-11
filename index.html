@@ -369,20 +369,20 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                            <label for="os-number" class="block text-xs font-medium text-slate-300 light:text-slate-700 mb-1.5">OS <span class="text-rose-400">*</span></label>
-                            <input type="text" id="os-number" required placeholder="Ex: OS-2026-042"
+                            <label for="os-number" class="block text-xs font-medium text-slate-300 light:text-slate-700 mb-1.5">ORDEM DE SERVIÇO (OS) <span class="text-rose-400">*</span></label>
+                            <input type="text" id="os-number" required placeholder="Ex: 2150"
                                 class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950/85 light:bg-slate-50 border border-white/10 light:border-slate-300 text-sm text-white light:text-slate-900 placeholder-slate-500 focus:outline-none focus:border-sky-400 transition">
                         </div>
 
                         <div>
                             <label for="nota-number" class="block text-xs font-medium text-slate-300 light:text-slate-700 mb-1.5">NOTA <span class="text-rose-400">*</span></label>
-                            <input type="text" id="nota-number" required placeholder="Ex: 40019283"
+                            <input type="text" id="nota-number" required placeholder="Ex: 440255123"
                                 class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950/85 light:bg-slate-50 border border-white/10 light:border-slate-300 text-sm text-white light:text-slate-900 placeholder-slate-500 focus:outline-none focus:border-sky-400 transition">
                         </div>
 
                         <div>
                             <label for="poligono" class="block text-xs font-medium text-slate-300 light:text-slate-700 mb-1.5">POLÍGONO <span class="text-rose-400">*</span></label>
-                            <input type="text" id="poligono" required placeholder="Ex: POL-08"
+                            <input type="text" id="poligono" required placeholder="Ex: Bairro"
                                 class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950/85 light:bg-slate-50 border border-white/10 light:border-slate-300 text-sm text-white light:text-slate-900 placeholder-slate-500 focus:outline-none focus:border-sky-400 transition">
                         </div>
                     </div>
@@ -401,7 +401,7 @@
                             <label for="equipe" class="block text-xs font-medium text-slate-300 light:text-slate-700 mb-1.5">EQUIPE <span class="text-rose-400">*</span></label>
                             <div class="relative">
                                 <i data-lucide="users" class="w-4 h-4 text-slate-500 light:text-slate-400 absolute left-3.5 top-3"></i>
-                                <input type="text" id="equipe" required placeholder="Ex: Equipe Pesada 01"
+                                <input type="text" id="equipe" required placeholder="Ex: Ellca99 MID"
                                     class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-obsidian-950/85 light:bg-slate-50 border border-white/10 light:border-slate-300 text-sm text-white light:text-slate-900 placeholder-slate-500 focus:outline-none focus:border-sky-400 transition">
                             </div>
                         </div>
@@ -434,7 +434,7 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label for="technician-name" class="block text-xs font-medium text-slate-300 light:text-slate-700 mb-1.5">Responsável / Encarregado <span class="text-rose-400">*</span></label>
+                            <label for="technician-name" class="block text-xs font-medium text-slate-300 light:text-slate-700 mb-1.5">Responsável <span class="text-rose-400">*</span></label>
                             <div class="relative">
                                 <i data-lucide="user-check" class="w-4 h-4 text-slate-500 light:text-slate-400 absolute left-3.5 top-3"></i>
                                 <input type="text" id="technician-name" required placeholder="Nome completo do responsável"
@@ -443,10 +443,10 @@
                         </div>
 
                         <div>
-                            <label for="client-location" class="block text-xs font-medium text-slate-300 light:text-slate-700 mb-1.5">Local / Referência / Alimentador <span class="text-rose-400">*</span></label>
+                            <label for="client-location" class="block text-xs font-medium text-slate-300 light:text-slate-700 mb-1.5">Local / Referência <span class="text-rose-400">*</span></label>
                             <div class="relative">
                                 <i data-lucide="building-2" class="w-4 h-4 text-slate-500 light:text-slate-400 absolute left-3.5 top-3"></i>
-                                <input type="text" id="client-location" required placeholder="Ex: Av. Principal / Poste P-14"
+                                <input type="text" id="client-location" required placeholder="Ex: Av. Principal / Rua / Nº Poste"
                                     class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-obsidian-950/85 light:bg-slate-50 border border-white/10 light:border-slate-300 text-sm text-white light:text-slate-900 placeholder-slate-500 focus:outline-none focus:border-sky-400 transition">
                             </div>
                         </div>
@@ -485,7 +485,7 @@
                             <h2 id="description-heading" class="font-bold text-sm sm:text-base text-white light:text-slate-900">
                                 3. Descrição do Serviço <span class="text-xs font-normal text-slate-400 light:text-slate-500">(Opcional)</span>
                             </h2>
-                            <p id="description-subtext" class="text-[11px] sm:text-xs text-slate-400 light:text-slate-500">Observações técnicas adicionais (obrigatório apenas em OUTROS)</p>
+                            <p id="description-subtext" class="text-[11px] sm:text-xs text-slate-400 light:text-slate-500">Observações técnicas adicionais (obrigatório apenas caso o tipo de serviço não seja informado)</p>
                         </div>
                     </div>
 

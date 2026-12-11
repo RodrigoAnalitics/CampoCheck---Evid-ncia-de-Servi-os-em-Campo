@@ -523,7 +523,11 @@
                     <i data-lucide="arrow-left" class="w-4 h-4"></i>
                     <span>Voltar</span>
                 </button>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-download-all-photos" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Baixar Fotos</span>
+                    </button>
                     <button type="button" id="btn-share-whatsapp" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition">
                         <i data-lucide="share-2" class="w-4 h-4"></i>
                         <span>Resumo WhatsApp</span>
@@ -1165,6 +1169,46 @@
             showToast('Registro excluído.', 'success');
         }
 
+        // ==================== DOWNLOAD DE FOTOS DO RELATÓRIO ====================
+        function buildPhotoFileName(record, index, photo) {
+            const safeOs = String(record.osNumber || 'SEM-OS').replace(/[^a-zA-Z0-9_-]/g, '_');
+            const safeNota = String(record.notaNumber || 'SEM-NOTA').replace(/[^a-zA-Z0-9_-]/g, '_');
+            const safeStage = String(photo.stage || 'Foto')
+                .normalize('NFD').replace(/[̀-ͯ]/g, '')
+                .replace(/[^a-zA-Z0-9_-]/g, '_');
+            return `${safeOs}_${safeNota}_Foto${index + 1}_${safeStage}.jpg`;
+        }
+
+        function triggerSingleDownload(dataUrl, fileName) {
+            const link = document.createElement('a');
+            link.href = dataUrl;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function downloadReportPhoto(recordId, photoIndex) {
+            const r = records.find(item => item.id === recordId);
+            if (!r || !r.photos || !r.photos[photoIndex]) return;
+            const photo = r.photos[photoIndex];
+            const fileName = buildPhotoFileName(r, photoIndex, photo);
+            triggerSingleDownload(photo.dataUrl, fileName);
+            showToast(`Baixando ${fileName}...`, 'success');
+        }
+
+        function downloadAllReportPhotos(recordId) {
+            const r = records.find(item => item.id === recordId);
+            if (!r || !r.photos || !r.photos.length) return;
+            showToast(`Iniciando download de ${r.photos.length} foto(s)...`, 'info');
+            r.photos.forEach((photo, idx) => {
+                setTimeout(() => {
+                    const fileName = buildPhotoFileName(r, idx, photo);
+                    triggerSingleDownload(photo.dataUrl, fileName);
+                }, idx * 350);
+            });
+        }
+
         // ==================== RELATÓRIO A4 ====================
         function openReportModal(id) {
             const r = records.find(item => item.id === id);
@@ -1172,6 +1216,14 @@
 
             const sheet = document.getElementById('report-sheet');
             const totalPhotos = r.photos ? r.photos.length : 0;
+            const btnDownloadAll = document.getElementById('btn-download-all-photos');
+
+            if (totalPhotos > 0) {
+                btnDownloadAll.classList.remove('hidden');
+                btnDownloadAll.onclick = () => downloadAllReportPhotos(r.id);
+            } else {
+                btnDownloadAll.classList.add('hidden');
+            }
 
             const photosSection = totalPhotos > 0
                 ? `
@@ -1185,9 +1237,16 @@
                                     <div class="print-photo-box w-full h-52 bg-slate-900 rounded-lg overflow-hidden flex items-center justify-center">
                                         <img src="${photo.dataUrl}" alt="Evidência ${i + 1}" class="w-full h-full object-contain">
                                     </div>
-                                    <figcaption class="mt-1.5 text-xs text-slate-800 leading-snug break-words">
-                                        <strong>Foto ${i + 1} [${escapeHtml(photo.stage)}]</strong>${photo.caption ? `: ${escapeHtml(photo.caption)}` : ''}
-                                    </figcaption>
+                                    <div class="mt-2 flex items-start justify-between gap-2">
+                                        <figcaption class="text-xs text-slate-800 leading-snug break-words">
+                                            <strong>Foto ${i + 1} [${escapeHtml(photo.stage)}]</strong>${photo.caption ? `: ${escapeHtml(photo.caption)}` : ''}
+                                        </figcaption>
+                                        <button type="button" onclick="downloadReportPhoto(${r.id}, ${i})" title="Salvar esta foto no dispositivo"
+                                            class="no-print shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold shadow-sm transition">
+                                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                            <span>Baixar</span>
+                                        </button>
+                                    </div>
                                 </figure>
                             `).join('')}
                         </div>
@@ -1261,17 +1320,28 @@
             `;
 
             document.getElementById('btn-share-whatsapp').onclick = () => {
-                const msg = `*RELATÓRIO DE SERVIÇO EM CAMPO*\n` +
-                    `• *OS:* ${r.osNumber} | *NOTA:* ${r.notaNumber}\n` +
-                    `• *Polígono:* ${r.poligono}\n` +
-                    `• *Atividade:* ${r.finalActivity}\n` +
-                    `• *Supervisor:* ${r.supervisor}\n` +
-                    `• *Equipe:* ${r.equipe} (${r.technicianName})\n` +
-                    `• *Local:* ${r.clientLocation}\n` +
-                    `• *Status:* ${r.status}\n` +
-                    `• *Data/Hora:* ${formatDateBR(r.datetime)}\n` +
-                    (r.gps ? `• *GPS:* ${r.gps.mapsUrl}\n` : '') +
-                    (r.description ? `• *Descrição:* ${r.description}\n` : '') +
+                const msg = `*RELATÓRIO DE SERVIÇO EM CAMPO*
+` +
+                    `• *OS:* ${r.osNumber} | *NOTA:* ${r.notaNumber}
+` +
+                    `• *Polígono:* ${r.poligono}
+` +
+                    `• *Atividade:* ${r.finalActivity}
+` +
+                    `• *Supervisor:* ${r.supervisor}
+` +
+                    `• *Equipe:* ${r.equipe} (${r.technicianName})
+` +
+                    `• *Local:* ${r.clientLocation}
+` +
+                    `• *Status:* ${r.status}
+` +
+                    `• *Data/Hora:* ${formatDateBR(r.datetime)}
+` +
+                    (r.gps ? `• *GPS:* ${r.gps.mapsUrl}
+` : '') +
+                    (r.description ? `• *Descrição:* ${r.description}
+` : '') +
                     `• *Fotos anexadas no PDF:* ${totalPhotos}`;
                 window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
             };

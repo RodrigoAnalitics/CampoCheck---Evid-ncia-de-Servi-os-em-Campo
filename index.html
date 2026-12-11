@@ -543,7 +543,7 @@
 
     <!-- ==================== JAVASCRIPT ==================== -->
     <script>
-        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyY_ggiYCuzKQq1gDI67neu9c-YtKQRj-eljeZJJOfFhVyE758MNg9nMfkvnfVSuqjDmw/exec';
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz0fYT0a85wmk4Gv22p3AGsbCGYuBHS72QxgexQ_dT6THfKjBimGzCxMYTKhB_Y6Q1C7w/exec';
 
         const SESSION_KEY = 'campocheck_session_v1';
         const STORAGE_KEY = 'campocheck_records_v2';
@@ -566,7 +566,7 @@
             document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
         });
 
-        // ==================== AUTENTICAÇÃO E SESSÃO ====================
+        // ==================== AUTENTICAÇÃO E SESSÃO (VIA GET) ====================
         function checkExistingSession() {
             try {
                 const saved = sessionStorage.getItem(SESSION_KEY);
@@ -602,22 +602,13 @@
             const btnSubmit = document.getElementById('btn-login-submit');
 
             errorBox.classList.add('hidden');
-
             btnSubmit.disabled = true;
             btnText.textContent = 'Validando na planilha...';
 
             try {
-                const resp = await fetch(APPS_SCRIPT_URL, {
-                    method: 'POST',
-                    redirect: 'follow',
-                    headers: {
-                        'Content-Type': 'text/plain;charset=utf-8'
-                    },
-                    body: JSON.stringify({ usuario, senha })
-                });
-
-                const textoResposta = await resp.text();
-                const data = JSON.parse(textoResposta);
+                const url = `${APPS_SCRIPT_URL}?usuario=${encodeURIComponent(usuario)}&senha=${encodeURIComponent(senha)}`;
+                const resp = await fetch(url);
+                const data = await resp.json();
 
                 if (data.autenticado) {
                     currentUser = data;
@@ -630,7 +621,7 @@
                 }
             } catch (err) {
                 console.error('Erro detalhado:', err);
-                errorBox.textContent = 'Erro de comunicação: verifique se o Apps Script está implantado como "Qualquer pessoa".';
+                errorBox.textContent = 'Falha de conexão com a planilha. Verifique a implantação.';
                 errorBox.classList.remove('hidden');
             } finally {
                 btnSubmit.disabled = false;

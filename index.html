@@ -1,15 +1,24 @@
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
+    <!-- Define a codificação de caracteres para suportar acentuação em português -->
     <meta charset="UTF-8">
+    <!-- Configura a escala para telas de celulares e desativa zoom acidental ao tocar rápido em botões -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>CampoCheck — Evidência de Serviços em Campo</title>
+
+    <!-- Carrega o framework Tailwind CSS via CDN para estilização rápida e responsiva -->
     <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Importa a fonte 'Inter' do Google Fonts para uma tipografia limpa e técnica -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Carrega a biblioteca de ícones Lucide -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
+    <!-- Configuração personalizada do Tailwind (cores Obsidian, Petrol e modo escuro por classe) -->
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -42,11 +51,13 @@
     </script>
 
     <style>
+        /* Define a fonte padrão e remove o destaque azul nativo ao tocar em elementos no celular */
         body {
             font-family: 'Inter', sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
 
+        /* Efeito de vidro fosco (Glassmorphism) para os cartões no modo escuro */
         .glass-panel {
             background: rgba(22, 32, 54, 0.72);
             backdrop-filter: blur(14px);
@@ -54,12 +65,14 @@
             border: 1px solid rgba(255, 255, 255, 0.08);
         }
 
+        /* Adaptação dos cartões quando o usuário alterna para o modo claro */
         .light .glass-panel {
             background: rgba(255, 255, 255, 0.88);
             border: 1px solid rgba(15, 23, 42, 0.08);
             box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
         }
 
+        /* Esconde a barra de rolagem horizontal nos atalhos de texto e filtros, mantendo o deslize */
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
@@ -68,11 +81,13 @@
             scrollbar-width: none;
         }
 
+        /* Impede que a tela role enquanto o técnico assina com o dedo no canvas */
         #signature-canvas {
             touch-action: none;
             cursor: crosshair;
         }
 
+        /* Animação de entrada para as notificações flutuantes (Toasts) */
         @keyframes slideUpFade {
             from {
                 opacity: 0;
@@ -87,29 +102,38 @@
             animation: slideUpFade 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
-        /* REGRAS DE IMPRESSÃO / EXPORTAÇÃO PDF (A4 LIMPO COM FOTOS ANEXADAS) */
+        /* ==================== REGRAS EXCLUSIVAS DE IMPRESSÃO / EXPORTAÇÃO PDF ==================== */
+        /* Tudo dentro deste bloco só é aplicado quando o navegador gera o PDF ou imprime */
         @media print {
+            /* Configura a folha como A4 Retrato com margens compactas (8mm topo/base, 10mm laterais) */
             @page {
                 size: A4 portrait;
-                margin: 12mm 14mm;
+                margin: 8mm 10mm;
             }
 
-            body {
+            /* Remove altura mínima da tela (min-h-screen) para evitar a criação de uma 2ª página em branco */
+            html, body {
                 background: #ffffff !important;
                 color: #0f172a !important;
                 margin: 0 !important;
                 padding: 0 !important;
+                height: auto !important;
+                min-height: 0 !important;
+                overflow: visible !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
 
+            /* Oculta toda a interface do app (formulário, botões, histórico) durante a impressão */
             #app-shell,
             #toast-container,
-            #confirm-modal,
             .no-print {
                 display: none !important;
+                height: 0 !important;
+                overflow: hidden !important;
             }
 
+            /* Transforma o modal do relatório no documento principal da página */
             #report-modal {
                 position: static !important;
                 inset: auto !important;
@@ -117,10 +141,18 @@
                 padding: 0 !important;
                 margin: 0 !important;
                 display: block !important;
+                height: auto !important;
+                min-height: 0 !important;
                 overflow: visible !important;
-                z-index: auto !important;
             }
 
+            #report-modal > div {
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            /* Remove sombras e bordas externas da folha A4 */
             #report-sheet {
                 box-shadow: none !important;
                 border: none !important;
@@ -129,11 +161,65 @@
                 margin: 0 !important;
                 padding: 0 !important;
                 border-radius: 0 !important;
+                display: block !important;
             }
 
-            .print-avoid-break {
+            /* Compacta o espaçamento vertical entre os blocos para caber tudo em 1 folha */
+            #report-sheet > * + * {
+                margin-top: 8px !important;
+            }
+
+            /* Libera o fluxo da tabela para que não seja cortada nas bordas */
+            .print-table-wrap {
+                overflow: visible !important;
+            }
+
+            .print-table td {
+                padding: 4px 8px !important;
+                font-size: 9pt !important;
+            }
+
+            .print-desc-box {
+                padding: 6px 10px !important;
+                font-size: 9pt !important;
+            }
+
+            /* Força grade de 2 colunas para as fotos na impressão */
+            .print-photos-grid {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 8px !important;
+            }
+
+            /* Evita que um cartão de foto seja partido ao meio */
+            .print-photo-card {
+                padding: 5px !important;
                 break-inside: avoid;
                 page-break-inside: avoid;
+            }
+
+            /* Limita a altura da foto na impressão para caber junto com a tabela e assinatura */
+            .print-photo-box {
+                height: 145px !important;
+                max-height: 145px !important;
+            }
+
+            .print-photo-box img {
+                max-height: 145px !important;
+                width: auto !important;
+                max-width: 100% !important;
+                object-fit: contain !important;
+            }
+
+            /* Compacta a área da assinatura digital no rodapé da página */
+            .print-sign-box {
+                padding-top: 6px !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .print-sign-box img {
+                height: 52px !important;
             }
         }
     </style>
@@ -146,19 +232,21 @@
         <!-- Cabeçalho Superior Fixo -->
         <header class="sticky top-0 z-30 glass-panel border-b border-white/10 px-4 py-3.5 sm:px-6 sm:rounded-b-2xl">
             <div class="flex items-center justify-between gap-3">
+                <!-- Logotipo e Título do App -->
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 flex items-center justify-center shadow-lg shadow-sky-500/20 text-white shrink-0">
                         <i data-lucide="clipboard-check" class="w-5 h-5"></i>
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
-                            <h1 class="font-bold text-base sm:text-lg tracking-tight text-white light:text-slate-900">CampoCheck</h1>
+                            <h1 class="font-bold text-base sm:text-lg tracking-tight text-white dark:text-white light:text-slate-900">CampoCheck</h1>
                             <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-400 border border-sky-500/30">Campo</span>
                         </div>
                         <p class="text-xs text-slate-400 light:text-slate-500">Evidência & Relatório Técnico</p>
                     </div>
                 </div>
 
+                <!-- Botões do Cabeçalho (Tema e Novo Registro) -->
                 <div class="flex items-center gap-2">
                     <button id="theme-toggle" type="button" title="Alternar tema" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 light:bg-slate-100 light:hover:bg-slate-200 text-slate-300 light:text-slate-700 transition">
                         <i id="theme-icon-sun" data-lucide="sun" class="w-5 h-5 hidden"></i>
@@ -172,7 +260,7 @@
                 </div>
             </div>
 
-            <!-- Navegação Desktop em Abas -->
+            <!-- Navegação em Abas (Visível em Telas Médias/Desktop) -->
             <nav class="hidden sm:flex items-center gap-2 mt-4 pt-3 border-t border-white/10 light:border-slate-200">
                 <button id="nav-tab-form" type="button" onclick="switchTab('form')" class="flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-sm font-semibold transition bg-sky-500/20 text-sky-400 border border-sky-500/30">
                     <i data-lucide="camera" class="w-4 h-4"></i>
@@ -186,10 +274,10 @@
             </nav>
         </header>
 
-        <!-- ==================== ABA 1: FORMULÁRIO DE REGISTRO ==================== -->
+        <!-- ==================== ABA 1: FORMULÁRIO DE REGISTRO EM CAMPO ==================== -->
         <main id="view-form" class="px-4 sm:px-6 pt-5 space-y-5">
 
-            <!-- Banner de Edição -->
+            <!-- Aviso exibido apenas quando o usuário abre um registro antigo para editar -->
             <div id="edit-mode-banner" class="hidden glass-panel rounded-2xl p-3.5 border-amber-500/40 bg-amber-500/10 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 text-amber-300 light:text-amber-700 text-sm">
                     <i data-lucide="edit-3" class="w-5 h-5 shrink-0"></i>
@@ -203,7 +291,9 @@
                 </button>
             </div>
 
+            <!-- Início do Formulário Principal -->
             <form id="service-form" class="space-y-5" novalidate>
+                <!-- Campo oculto que guarda o ID quando estamos editando um registro -->
                 <input type="hidden" id="record-id" value="">
 
                 <!-- BLOCO 1: CAPTURA DE EVIDÊNCIAS FOTOGRÁFICAS -->
@@ -221,6 +311,7 @@
                         <span id="photo-counter" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/5 light:bg-slate-100 text-slate-300 light:text-slate-600">0 fotos</span>
                     </div>
 
+                    <!-- Botões de Câmera Direta (capture="environment") e Galeria -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label for="camera-input" class="cursor-pointer group flex items-center justify-center gap-3 p-4 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-600 hover:from-sky-400 hover:to-cyan-500 text-white font-semibold shadow-lg shadow-sky-500/20 active:scale-[0.98] transition">
                             <i data-lucide="camera" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
@@ -235,6 +326,7 @@
                         </label>
                     </div>
 
+                    <!-- Spinner exibido enquanto a foto é redimensionada/comprimida -->
                     <div id="photo-loading" class="hidden items-center justify-center gap-2 py-3 text-xs text-sky-400">
                         <svg class="animate-spin h-4 w-4 text-sky-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -243,10 +335,11 @@
                         <span>Otimizando resolução das fotos...</span>
                     </div>
 
+                    <!-- Grade onde as miniaturas das fotos aparecem -->
                     <div id="photos-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 empty:hidden"></div>
                 </section>
 
-                <!-- BLOCO 2: DADOS DO ATENDIMENTO (COM OS, NOTA, SUPERVISOR, EQUIPE, POLÍGONO E ATIVIDADES) -->
+                <!-- BLOCO 2: DADOS TÉCNICOS DO ATENDIMENTO -->
                 <section class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
                     <div class="flex items-center gap-2.5">
                         <span class="w-8 h-8 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center">
@@ -258,7 +351,7 @@
                         </div>
                     </div>
 
-                    <!-- Linha 1: OS, NOTA, POLÍGONO -->
+                    <!-- Linha 1: Campos OS, NOTA e POLÍGONO -->
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                         <div>
                             <label for="os-number" class="block text-xs font-medium text-slate-300 light:text-slate-600 mb-1.5">
@@ -285,7 +378,7 @@
                         </div>
                     </div>
 
-                    <!-- Linha 2: SUPERVISOR e EQUIPE -->
+                    <!-- Linha 2: Campos SUPERVISOR e EQUIPE -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
                             <label for="supervisor" class="block text-xs font-medium text-slate-300 light:text-slate-600 mb-1.5">
@@ -310,7 +403,7 @@
                         </div>
                     </div>
 
-                    <!-- Linha 3: ATIVIDADE -->
+                    <!-- Linha 3: Seletor de ATIVIDADE (chama handleActivityChange ao mudar) -->
                     <div>
                         <label for="service-category" class="block text-xs font-medium text-slate-300 light:text-slate-600 mb-1.5">
                             ATIVIDADE <span class="text-rose-400">*</span>
@@ -332,7 +425,7 @@
                         </select>
                     </div>
 
-                    <!-- Campo condicional: Nome da Atividade quando selecionar OUTROS -->
+                    <!-- Campo condicional: Só aparece quando o técnico escolhe "OUTROS" -->
                     <div id="other-activity-wrapper" class="hidden p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1.5">
                         <label for="other-activity-name" class="block text-xs font-semibold text-amber-300 light:text-amber-800">
                             Nome da Atividade (OUTROS) <span class="text-rose-400">*</span>
@@ -341,7 +434,7 @@
                             class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-900/90 light:bg-white border border-amber-500/40 text-sm text-white light:text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-400 transition">
                     </div>
 
-                    <!-- Linha 4: Responsável e Local/Endereço -->
+                    <!-- Linha 4: Responsável e Local de Execução -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
                             <label for="technician-name" class="block text-xs font-medium text-slate-300 light:text-slate-600 mb-1.5">
@@ -366,7 +459,7 @@
                         </div>
                     </div>
 
-                    <!-- Status do Serviço -->
+                    <!-- Linha 5: Botões de Status da Atividade -->
                     <div>
                         <label class="block text-xs font-medium text-slate-300 light:text-slate-600 mb-2">Status da Atividade</label>
                         <div class="grid grid-cols-3 gap-2.5" id="status-selector">
@@ -390,7 +483,7 @@
                     </div>
                 </section>
 
-                <!-- BLOCO 3: DESCRIÇÃO DO SERVIÇO EXECUTADO (Opcional por padrão; Obrigatório apenas em OUTROS) -->
+                <!-- BLOCO 3: DESCRIÇÃO DO SERVIÇO EXECUTADO (Obrigatório somente quando Atividade = OUTROS) -->
                 <section class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2.5">
@@ -410,6 +503,7 @@
                         placeholder="Descreva detalhes adicionais, materiais aplicados ou observações de campo..."
                         class="w-full p-3.5 rounded-xl bg-obsidian-900/90 light:bg-slate-50 border border-white/10 light:border-slate-300 text-sm text-white light:text-slate-900 placeholder-slate-500 focus:outline-none focus:border-sky-500 transition leading-relaxed"></textarea>
 
+                    <!-- Botões de frase rápida para agilizar a digitação no celular -->
                     <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
                         <span class="text-[11px] text-slate-400 shrink-0">Atalhos:</span>
                         <button type="button" onclick="appendText('Serviço executado conforme projeto e normas técnicas. ')" class="shrink-0 text-xs px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 light:bg-slate-100 light:hover:bg-slate-200 text-slate-300 light:text-slate-700 border border-white/5 transition">+ Conforme projeto</button>
@@ -418,7 +512,7 @@
                     </div>
                 </section>
 
-                <!-- BLOCO 4: DATA, HORA E GEOLOCALIZAÇÃO GPS -->
+                <!-- BLOCO 4: DATA, HORA E CAPTURA DE COORDENADAS GPS -->
                 <section class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2.5">
@@ -433,6 +527,7 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <!-- Campo Data/Hora -->
                         <div>
                             <label for="service-datetime" class="block text-xs font-medium text-slate-300 light:text-slate-600 mb-1.5">Data e Hora do Registro</label>
                             <div class="flex gap-2">
@@ -445,6 +540,7 @@
                             </div>
                         </div>
 
+                        <!-- Botão de Geolocation API -->
                         <div>
                             <label class="block text-xs font-medium text-slate-300 light:text-slate-600 mb-1.5">Localização Geográfica (GPS)</label>
                             <button type="button" id="btn-get-gps" onclick="captureGPS()"
@@ -455,6 +551,7 @@
                         </div>
                     </div>
 
+                    <!-- Caixa exibida após capturar o GPS com link para o Google Maps -->
                     <div id="gps-result-box" class="hidden rounded-xl bg-obsidian-900/80 light:bg-slate-100 border border-white/10 light:border-slate-200 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                         <div class="space-y-0.5">
                             <p class="font-semibold text-emerald-400 light:text-emerald-700 flex items-center gap-1.5">
@@ -476,7 +573,7 @@
                     </div>
                 </section>
 
-                <!-- BLOCO 5: ASSINATURA DIGITAL NA TELA (OPCIONAL) -->
+                <!-- BLOCO 5: ASSINATURA DIGITAL NA TELA -->
                 <section class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2.5">
@@ -502,7 +599,7 @@
                     </div>
                 </section>
 
-                <!-- BOTÃO DE SALVAMENTO -->
+                <!-- BOTÃO DE SUBMISSÃO DO FORMULÁRIO -->
                 <div class="pt-2 flex flex-col sm:flex-row gap-3">
                     <button type="submit" class="flex-1 flex items-center justify-center gap-2.5 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-base shadow-lg shadow-emerald-500/25 active:scale-[0.99] transition">
                         <i data-lucide="save" class="w-5 h-5"></i>
@@ -514,6 +611,7 @@
 
         <!-- ==================== ABA 2: HISTÓRICO DE SERVIÇOS SALVOS ==================== -->
         <section id="view-history" class="hidden px-4 sm:px-6 pt-5 space-y-4">
+            <!-- Barra de Busca e Filtros -->
             <div class="glass-panel rounded-2xl p-4 space-y-3">
                 <div class="relative">
                     <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
@@ -521,6 +619,7 @@
                         class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-obsidian-900/90 light:bg-slate-50 border border-white/10 light:border-slate-300 text-sm text-white light:text-slate-900 placeholder-slate-500 focus:outline-none focus:border-sky-500 transition">
                 </div>
 
+                <!-- Filtros por Status -->
                 <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
                     <button type="button" onclick="setHistoryFilter('Todos')" data-filter="Todos" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500 text-white transition">Todos</button>
                     <button type="button" onclick="setHistoryFilter('Concluído')" data-filter="Concluído" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/5 light:bg-slate-100 text-slate-400 light:text-slate-600 transition">Concluídos</button>
@@ -529,10 +628,11 @@
                 </div>
             </div>
 
+            <!-- Lista onde os cartões de histórico são inseridos -->
             <div id="history-list" class="space-y-3.5"></div>
         </section>
 
-        <!-- Barra de Navegação Inferior Fixa (Mobile) -->
+        <!-- Barra de Navegação Inferior Fixa (Exibida apenas em telas de celular) -->
         <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 glass-panel border-t border-white/10 px-4 py-2 flex items-center justify-around">
             <button id="mob-tab-form" type="button" onclick="switchTab('form')" class="flex flex-col items-center gap-1 py-1 px-4 rounded-xl text-sky-400 font-semibold text-xs">
                 <i data-lucide="camera" class="w-5 h-5"></i>
@@ -546,10 +646,10 @@
         </nav>
     </div>
 
-    <!-- ==================== MODAL DE RELATÓRIO / EXPORTAÇÃO PDF (COM FOTOS ANEXADAS) ==================== -->
+    <!-- ==================== MODAL DE VISUALIZAÇÃO E IMPRESSÃO DO RELATÓRIO A4 ==================== -->
     <div id="report-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
         <div class="max-w-3xl mx-auto">
-            <!-- Barra de Ações do Relatório (Oculta na Impressão/PDF) -->
+            <!-- Barra de botões (classe .no-print esconde esta barra na hora de salvar PDF) -->
             <div class="no-print sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-obsidian-800 border border-white/10 p-3 rounded-2xl mb-4 shadow-xl">
                 <button type="button" onclick="closeReportModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm font-semibold transition">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i>
@@ -567,42 +667,46 @@
                 </div>
             </div>
 
-            <!-- Folha A4 do Relatório Técnico -->
-            <div id="report-sheet" class="bg-white text-slate-900 rounded-2xl shadow-2xl p-6 sm:p-10 space-y-6">
-                <!-- Conteúdo injetado dinamicamente via JS -->
-            </div>
+            <!-- Folha Branca A4 que recebe os dados e as fotos do atendimento -->
+            <div id="report-sheet" class="bg-white text-slate-900 rounded-2xl shadow-2xl p-6 sm:p-10 space-y-6"></div>
         </div>
     </div>
 
-    <!-- Container de Notificações Toast -->
+    <!-- Container onde as mensagens de aviso (Toast) aparecem -->
     <div id="toast-container" class="fixed bottom-20 sm:bottom-6 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- ==================== SCRIPT PRINCIPAL ==================== -->
+    <!-- ==================== LÓGICA JAVASCRIPT DO APLICATIVO ==================== -->
     <script>
+        // Chave usada para salvar e ler os dados no armazenamento local do navegador (localStorage)
         const STORAGE_KEY = 'campocheck_records_v2';
-        let records = [];
-        let currentPhotos = [];
-        let currentGPS = null;
-        let currentFilter = 'Todos';
-        let hasSignature = false;
 
-        // Inicialização
+        // Variáveis de estado em memória durante o uso da tela
+        let records = [];          // Lista de todos os atendimentos salvos
+        let currentPhotos = [];    // Fotos anexadas no atendimento atual
+        let currentGPS = null;     // Coordenadas GPS capturadas no atendimento atual
+        let currentFilter = 'Todos'; // Filtro ativo na aba Histórico
+        let hasSignature = false;  // Indica se o usuário desenhou algo no quadro de assinatura
+
+        // Executa assim que a página termina de carregar
         document.addEventListener('DOMContentLoaded', () => {
-            lucide.createIcons();
-            loadRecords();
-            setCurrentDateTime();
-            initSignatureCanvas();
-            handleActivityChange();
-            renderHistory();
-            updateBadges();
+            lucide.createIcons();      // Renderiza todos os ícones SVG
+            loadRecords();             // Carrega os registros salvos anteriormente
+            setCurrentDateTime();      // Preenche data e hora atuais no formulário
+            initSignatureCanvas();     // Prepara o quadro de assinatura para toque e mouse
+            handleActivityChange();    // Garante o estado inicial da regra de atividade "OUTROS"
+            renderHistory();           // Monta a lista do histórico
+            updateBadges();            // Atualiza os contadores de registros
 
+            // Escuta seleção de fotos pela câmera ou galeria
             document.getElementById('camera-input').addEventListener('change', handlePhotoUpload);
             document.getElementById('gallery-input').addEventListener('change', handlePhotoUpload);
+
+            // Escuta o envio do formulário e o botão de alternar tema
             document.getElementById('service-form').addEventListener('submit', handleFormSubmit);
             document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
         });
 
-        // Tema Claro / Escuro
+        // Alterna entre modo Escuro (dark) e modo Claro (light)
         function toggleTheme() {
             const html = document.documentElement;
             const isDark = html.classList.contains('dark');
@@ -619,7 +723,7 @@
             }
         }
 
-        // Navegação entre Abas
+        // Alterna a visualização entre a aba "Registrar" ('form') e "Histórico" ('history')
         function switchTab(tab) {
             const viewForm = document.getElementById('view-form');
             const viewHistory = document.getElementById('view-history');
@@ -647,7 +751,7 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // Lógica Condicional: OUTROS abre nome da atividade e torna descrição obrigatória
+        // Regra de negócio: Se "OUTROS" for selecionado, exige o nome da atividade e torna a descrição obrigatória
         function handleActivityChange() {
             const category = document.getElementById('service-category').value;
             const otherWrapper = document.getElementById('other-activity-wrapper');
@@ -672,7 +776,7 @@
             }
         }
 
-        // Seleção Visual de Status
+        // Atualiza o botão visual de Status selecionado (Concluído, Em Andamento ou Pendente)
         function selectStatus(status) {
             document.getElementById('service-status').value = status;
             document.querySelectorAll('.status-btn').forEach(btn => {
@@ -691,19 +795,21 @@
             });
         }
 
+        // Insere frases de atalho no campo de descrição
         function appendText(snippet) {
             const textarea = document.getElementById('service-description');
             textarea.value = (textarea.value ? textarea.value.trim() + ' ' : '') + snippet;
             textarea.focus();
         }
 
+        // Preenche o campo de data/hora com o horário local exato do aparelho
         function setCurrentDateTime() {
             const now = new Date();
             now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
             document.getElementById('service-datetime').value = now.toISOString().slice(0, 16);
         }
 
-        // Captura GPS
+        // Solicita latitude e longitude ao GPS do celular
         function captureGPS() {
             if (!navigator.geolocation) {
                 showToast('Geolocalização não suportada neste dispositivo.', 'error');
@@ -735,6 +841,7 @@
             );
         }
 
+        // Exibe as coordenadas capturadas na tela
         function renderGPSBox() {
             const box = document.getElementById('gps-result-box');
             if (!currentGPS) {
@@ -753,7 +860,7 @@
             document.getElementById('gps-btn-text').textContent = 'Capturar Localização GPS';
         }
 
-        // Upload e Compressão de Imagens
+        // Recebe as fotos da câmera/galeria e chama a função de compressão
         async function handlePhotoUpload(e) {
             const files = Array.from(e.target.files);
             if (!files.length) return;
@@ -764,6 +871,7 @@
 
             for (const file of files) {
                 try {
+                    // Reduz a foto para no máximo 1024px e qualidade JPEG 78% para não estourar o localStorage
                     const compressed = await compressImage(file, 1024, 0.78);
                     currentPhotos.push({
                         id: Date.now() + Math.random(),
@@ -782,6 +890,7 @@
             renderPhotosGrid();
         }
 
+        // Redimensiona a imagem usando um elemento <canvas> invisível
         function compressImage(file, maxDim, quality) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -812,6 +921,7 @@
             });
         }
 
+        // Renderiza os cartões das fotos anexadas no formulário
         function renderPhotosGrid() {
             const grid = document.getElementById('photos-grid');
             document.getElementById('photo-counter').textContent = `${currentPhotos.length} foto${currentPhotos.length === 1 ? '' : 's'}`;
@@ -852,7 +962,7 @@
             renderPhotosGrid();
         }
 
-        // Assinatura Digital
+        // Configura o quadro de desenho da assinatura digital (suporta mouse e toque na tela)
         function initSignatureCanvas() {
             const canvas = document.getElementById('signature-canvas');
             const ctx = canvas.getContext('2d');
@@ -917,7 +1027,7 @@
             document.getElementById('signature-placeholder').classList.remove('hidden');
         }
 
-        // Salvar / Atualizar Registro
+        // Valida os campos, salva o registro no localStorage e abre o relatório A4
         function handleFormSubmit(e) {
             e.preventDefault();
 
@@ -932,11 +1042,13 @@
             const clientLocation = document.getElementById('client-location').value.trim();
             const description = document.getElementById('service-description').value.trim();
 
+            // Validação dos campos obrigatórios principais
             if (!osNumber || !notaNumber || !poligono || !supervisor || !equipe || !technicianName || !clientLocation) {
                 showToast('Preencha todos os campos obrigatórios (*).', 'error');
                 return;
             }
 
+            // Validação extra quando a atividade for "OUTROS"
             if (category === 'OUTROS') {
                 if (!otherActivityName) {
                     showToast('Informe o nome da atividade em OUTROS.', 'error');
@@ -957,6 +1069,7 @@
             const existingId = document.getElementById('record-id').value;
             const signatureData = hasSignature ? document.getElementById('signature-canvas').toDataURL('image/png') : null;
 
+            // Monta o objeto completo do serviço
             const recordObj = {
                 id: existingId ? Number(existingId) : Date.now(),
                 osNumber,
@@ -984,6 +1097,7 @@
                 records.unshift(recordObj);
             }
 
+            // Grava no armazenamento local do navegador
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
             } catch (err) {
@@ -998,6 +1112,7 @@
             openReportModal(recordObj.id);
         }
 
+        // Limpa o formulário após salvar para deixá-lo pronto para o próximo serviço
         function resetFormToNew() {
             document.getElementById('service-form').reset();
             document.getElementById('record-id').value = '';
@@ -1039,7 +1154,7 @@
             renderHistory();
         }
 
-        // Renderizar Lista do Histórico
+        // Monta os cartões de histórico filtrados pela busca e status
         function renderHistory() {
             const container = document.getElementById('history-list');
             const query = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
@@ -1110,6 +1225,7 @@
             lucide.createIcons();
         }
 
+        // Carrega os dados de um registro salvo de volta para o formulário para edição
         function editRecord(id) {
             const r = records.find(item => item.id === id);
             if (!r) return;
@@ -1156,27 +1272,33 @@
             showToast('Registro excluído.', 'success');
         }
 
-        // ==================== MODAL DE RELATÓRIO A4 COM FOTOS ANEXADAS ====================
+        // ==================== GERAÇÃO DO RELATÓRIO A4 COM FOTOS (1 PÁGINA) ====================
         function openReportModal(id) {
             const r = records.find(item => item.id === id);
             if (!r) return;
 
             const sheet = document.getElementById('report-sheet');
 
-            const photosSection = r.photos && r.photos.length > 0
+            // Calcula a altura ideal das fotos conforme a quantidade para caber tudo em 1 folha A4
+            const totalPhotos = r.photos ? r.photos.length : 0;
+            const screenImgHeight = totalPhotos > 2 ? 'h-40' : 'h-52';
+            const printImgMaxH = totalPhotos > 4 ? '105px' : totalPhotos > 2 ? '125px' : '155px';
+
+            // Monta o HTML da grade de evidências fotográficas
+            const photosSection = totalPhotos > 0
                 ? `
-                    <div class="space-y-3">
-                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1.5">
-                            Evidências Fotográficas Anexadas (${r.photos.length})
+                    <div class="space-y-2">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1">
+                            Evidências Fotográficas Anexadas (${totalPhotos})
                         </h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="print-photos-grid grid grid-cols-1 sm:grid-cols-2 gap-3">
                             ${r.photos.map((photo, i) => `
-                                <figure class="print-avoid-break border border-slate-200 rounded-xl p-2.5 bg-slate-50/60 flex flex-col">
-                                    <div class="w-full h-56 bg-slate-900 rounded-lg overflow-hidden flex items-center justify-center">
-                                        <img src="${photo.dataUrl}" alt="Evidência ${i + 1}" class="w-full h-full object-contain">
+                                <figure class="print-photo-card border border-slate-200 rounded-xl p-2 bg-slate-50/60 flex flex-col">
+                                    <div class="print-photo-box w-full ${screenImgHeight} bg-slate-900 rounded-lg overflow-hidden flex items-center justify-center">
+                                        <img src="${photo.dataUrl}" alt="Evidência ${i + 1}" style="max-height: 100%;" class="w-full h-full object-contain">
                                     </div>
-                                    <figcaption class="mt-2 text-xs text-slate-700 flex items-start justify-between gap-2">
-                                        <span><strong>Foto ${i + 1} [${escapeHtml(photo.stage)}]</strong>${photo.caption ? `: ${escapeHtml(photo.caption)}` : ''}</span>
+                                    <figcaption class="mt-1.5 text-[11px] text-slate-700 leading-tight">
+                                        <strong>Foto ${i + 1} [${escapeHtml(photo.stage)}]</strong>${photo.caption ? `: ${escapeHtml(photo.caption)}` : ''}
                                     </figcaption>
                                 </figure>
                             `).join('')}
@@ -1184,28 +1306,30 @@
                     </div>
                 `
                 : `
-                    <div class="border border-dashed border-slate-300 rounded-xl p-4 text-center text-xs text-slate-500">
+                    <div class="border border-dashed border-slate-300 rounded-xl p-3 text-center text-xs text-slate-500">
                         Nenhuma evidência fotográfica anexada neste atendimento.
                     </div>
                 `;
 
+            // Monta o HTML da assinatura digital caso tenha sido preenchida
             const signatureSection = r.signature
                 ? `
-                    <div class="print-avoid-break pt-4 flex flex-col items-center">
-                        <img src="${r.signature}" alt="Assinatura" class="h-20 object-contain border-b border-slate-400 px-6 pb-1">
-                        <span class="text-[11px] text-slate-600 mt-1">Assinatura Digital — ${escapeHtml(r.technicianName)} (${escapeHtml(r.equipe)})</span>
+                    <div class="print-sign-box pt-3 flex flex-col items-center">
+                        <img src="${r.signature}" alt="Assinatura" class="h-16 object-contain border-b border-slate-400 px-6 pb-1">
+                        <span class="text-[10px] text-slate-600 mt-1">Assinatura Digital — ${escapeHtml(r.technicianName)} (${escapeHtml(r.equipe)})</span>
                     </div>
                 `
                 : '';
 
+            // Injeta o layout completo da folha A4 dentro do modal
             sheet.innerHTML = `
                 <!-- Cabeçalho Técnico -->
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-slate-900 pb-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-slate-900 pb-2.5">
                     <div>
-                        <span class="text-[10px] font-bold uppercase tracking-widest text-sky-600">Comprovante de Execução em Campo</span>
-                        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">RELATÓRIO DE EVIDÊNCIA DE SERVIÇO</h2>
+                        <span class="text-[9px] font-bold uppercase tracking-widest text-sky-600">Comprovante de Execução em Campo</span>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight leading-tight">RELATÓRIO DE EVIDÊNCIA DE SERVIÇO</h2>
                     </div>
-                    <div class="text-left sm:text-right text-xs text-slate-600 space-y-0.5">
+                    <div class="text-left sm:text-right text-[11px] text-slate-600 leading-snug">
                         <p><strong>Data/Hora:</strong> ${formatDateBR(r.datetime)}</p>
                         <p><strong>Status:</strong> <span class="font-bold uppercase text-slate-900">${escapeHtml(r.status)}</span></p>
                         ${r.gps ? `<p><strong>GPS:</strong> ${r.gps.lat}, ${r.gps.lng}</p>` : ''}
@@ -1213,43 +1337,43 @@
                 </div>
 
                 <!-- Tabela de Identificação Técnica -->
-                <div class="overflow-hidden rounded-xl border border-slate-300">
-                    <table class="w-full text-xs sm:text-sm border-collapse">
+                <div class="print-table-wrap rounded-xl border border-slate-300 overflow-hidden">
+                    <table class="print-table w-full text-xs border-collapse">
                         <tbody>
                             <tr class="border-b border-slate-300">
-                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-2 w-28 border-r border-slate-300">OS</td>
-                                <td class="px-3 py-2 font-semibold text-slate-900 border-r border-slate-300">${escapeHtml(r.osNumber)}</td>
-                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-2 w-28 border-r border-slate-300">NOTA</td>
-                                <td class="px-3 py-2 font-semibold text-slate-900">${escapeHtml(r.notaNumber)}</td>
+                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-1.5 w-24 border-r border-slate-300">OS</td>
+                                <td class="px-3 py-1.5 font-semibold text-slate-900 border-r border-slate-300">${escapeHtml(r.osNumber)}</td>
+                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-1.5 w-24 border-r border-slate-300">NOTA</td>
+                                <td class="px-3 py-1.5 font-semibold text-slate-900">${escapeHtml(r.notaNumber)}</td>
                             </tr>
                             <tr class="border-b border-slate-300">
-                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-2 border-r border-slate-300">SUPERVISOR</td>
-                                <td class="px-3 py-2 text-slate-900 border-r border-slate-300">${escapeHtml(r.supervisor)}</td>
-                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-2 border-r border-slate-300">EQUIPE</td>
-                                <td class="px-3 py-2 text-slate-900">${escapeHtml(r.equipe)}</td>
+                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-1.5 border-r border-slate-300">SUPERVISOR</td>
+                                <td class="px-3 py-1.5 text-slate-900 border-r border-slate-300">${escapeHtml(r.supervisor)}</td>
+                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-1.5 border-r border-slate-300">EQUIPE</td>
+                                <td class="px-3 py-1.5 text-slate-900">${escapeHtml(r.equipe)}</td>
                             </tr>
                             <tr class="border-b border-slate-300">
-                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-2 border-r border-slate-300">POLÍGONO</td>
-                                <td class="px-3 py-2 text-slate-900 border-r border-slate-300">${escapeHtml(r.poligono)}</td>
-                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-2 border-r border-slate-300">RESPONSÁVEL</td>
-                                <td class="px-3 py-2 text-slate-900">${escapeHtml(r.technicianName)}</td>
+                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-1.5 border-r border-slate-300">POLÍGONO</td>
+                                <td class="px-3 py-1.5 text-slate-900 border-r border-slate-300">${escapeHtml(r.poligono)}</td>
+                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-1.5 border-r border-slate-300">RESPONSÁVEL</td>
+                                <td class="px-3 py-1.5 text-slate-900">${escapeHtml(r.technicianName)}</td>
                             </tr>
                             <tr class="border-b border-slate-300">
-                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-2 border-r border-slate-300">ATIVIDADE</td>
-                                <td colspan="3" class="px-3 py-2 font-bold text-slate-900">${escapeHtml(r.finalActivity)}</td>
+                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-1.5 border-r border-slate-300">ATIVIDADE</td>
+                                <td colspan="3" class="px-3 py-1.5 font-bold text-slate-900">${escapeHtml(r.finalActivity)}</td>
                             </tr>
                             <tr>
-                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-2 border-r border-slate-300">LOCAL / REF.</td>
-                                <td colspan="3" class="px-3 py-2 text-slate-900">${escapeHtml(r.clientLocation)}</td>
+                                <td class="bg-slate-100 font-bold text-slate-700 px-3 py-1.5 border-r border-slate-300">LOCAL / REF.</td>
+                                <td colspan="3" class="px-3 py-1.5 text-slate-900">${escapeHtml(r.clientLocation)}</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
 
                 <!-- Descrição do Serviço -->
-                <div class="space-y-1.5">
-                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Descrição / Observações do Serviço</h3>
-                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line">
+                <div class="space-y-1">
+                    <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Descrição / Observações do Serviço</h3>
+                    <div class="print-desc-box p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 leading-snug whitespace-pre-line">
                         ${r.description ? escapeHtml(r.description) : '<span class="italic text-slate-400">Nenhuma observação adicional informada.</span>'}
                     </div>
                 </div>
@@ -1259,13 +1383,14 @@
 
                 <!-- Assinatura -->
                 ${signatureSection}
-            </div>
+            `;
 
-            <!-- Configurar Botão WhatsApp -->
-            <div class="hidden"></div>
-        </div>
-    `;
+            // Aplica dinamicamente a altura máxima calculada nas caixas de foto
+            sheet.querySelectorAll('.print-photo-box').forEach(box => {
+                box.style.setProperty('max-height', printImgMaxH);
+            });
 
+            // Configura o botão de compartilhamento rápido de texto via WhatsApp
             document.getElementById('btn-share-whatsapp').onclick = () => {
                 const msg = `*RELATÓRIO DE SERVIÇO EM CAMPO*\n` +
                     `• *OS:* ${r.osNumber} | *NOTA:* ${r.notaNumber}\n` +
@@ -1278,7 +1403,7 @@
                     `• *Data/Hora:* ${formatDateBR(r.datetime)}\n` +
                     (r.gps ? `• *GPS:* ${r.gps.mapsUrl}\n` : '') +
                     (r.description ? `• *Descrição:* ${r.description}\n` : '') +
-                    `• *Fotos anexadas no PDF:* ${r.photos.length}`;
+                    `• *Fotos anexadas no PDF:* ${totalPhotos}`;
                 window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
             };
 
@@ -1290,7 +1415,9 @@
             document.getElementById('report-modal').classList.add('hidden');
         }
 
-        // Utilitários
+        // ==================== FUNÇÕES UTILITÁRIAS ====================
+
+        // Converte data ISO (YYYY-MM-DDTHH:MM) para o padrão brasileiro (DD/MM/AAAA HH:MM)
         function formatDateBR(dtStr) {
             if (!dtStr) return '--';
             const d = new Date(dtStr);
@@ -1298,6 +1425,7 @@
             return d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
         }
 
+        // Protege o HTML contra caracteres especiais digitados pelo usuário
         function escapeHtml(str) {
             if (!str) return '';
             return String(str)
@@ -1307,6 +1435,7 @@
                 .replace(/"/g, '&quot;');
         }
 
+        // Exibe notificações temporárias no canto da tela
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');

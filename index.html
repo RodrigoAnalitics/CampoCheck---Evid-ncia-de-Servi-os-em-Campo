@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
     <script>
         tailwind.config = {
@@ -730,58 +730,346 @@
             }
         }
 
-        // ==================== GERAR ARQUIVO PDF E COMPARTILHAR NO CELULAR ====================
+        // ==================== GERADOR PDF PROFISSIONAL (jsPDF + COMPARTILHAMENTO) ====================
+        function loadImageForPdf(src) {
+            return new Promise((resolve) => {
+                if (!src) return resolve(null);
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    try {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.naturalWidth || img.width;
+                        canvas.height = img.naturalHeight || img.height;
+                        if (!canvas.width || !canvas.height) return resolve(null);
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0);
+                        resolve({
+                            dataUrl: canvas.toDataURL('image/jpeg', 0.88),
+                            width: canvas.width,
+                            height: canvas.height
+                        });
+                    } catch (e) {
+                        resolve(null);
+                    }
+                };
+                img.onerror = () => resolve(null);
+                img.src = src;
+            });
+        }
+
+        async function buildProfessionalPdfBlob(r, withPhotos) {
+            const jspdfLib = window.jspdf && window.jspdf.jsPDF;
+            if (!jspdfLib) {
+                throw new Error('Biblioteca jsPDF não carregada');
+            }
+
+            const doc = new jspdfLib({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+            const pageW = doc.internal.pageSize.getWidth();   // 210mm
+            const pageH = doc.internal.pageSize.getHeight();  // 297mm
+            const marginX = 12;
+            const contentW = pageW - marginX * 2;          // 186mm
+            const bottomLimit = pageH - 14;
+            let y = 12;
+
+            function ensureSpace(neededH) {
+                if (y + neededH > bottomLimit) {
+                    doc.addPage();
+                    y = 14;
+                    return true;
+                }
+                return false;
+            }
+
+            // --- CABEÇALHO CORPORATIVO ELEGANTE ---
+            doc.setFillColor(11, 23, 42); // Navy escuro profissional
+            doc.rect(marginX, y, contentW, 20, 'F');
+            doc.setFillColor(14, 165, 233); // Faixa acento ciano/azul
+            doc.rect(marginX, y + 18.5, contentW, 1.5, 'F');
+
+            const logoImg = await loadImageForPdf('./logo_ellca.png');
+            let textStartX = marginX + 5;
+            if (logoImg) {
+                const maxLogoH = 12;
+                const maxLogoW = 28;
+                const ratio = Math.min(maxLogoW / logoImg.width, maxLogoH / logoImg.height);
+                const lw = logoImg.width * ratio;
+                const lh = logoImg.height * ratio;
+                doc.setFillColor(255, 255, 255);
+                doc.roundedRect(marginX + 3.5, y + 3.5, maxLogoW + 2, 13, 1.5, 1.5, 'F');
+                doc.addImage(logoImg.dataUrl, 'JPEG', marginX + 4.5 + (maxLogoW - lw) / 2, y + 4 + (12 - lh) / 2, lw, lh);
+                textStartX = marginX + maxLogoW + 8;
+            }
+
+            doc.setTextColor(125, 211, 252);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.text('COMPROVANTE DE EXECUÇÃO EM CAMPO', textStartX, y + 7.2);
+
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(12.5);
+            doc.text('RELATÓRIO DE EVIDÊNCIA DE SERVIÇO', textStartX, y + 13.5);
+
+            // Caixa direita do cabeçalho (Data / Status)
+            const dtFormatted = formatDateBR(r.datetime);
+            doc.setFontSize(7.5);
+            doc.setTextColor(203, 213, 225);
+            doc.text(`Emissão: ${dtFormatted}`, pageW - marginX - 4, y + 7.5, { align: 'right' });
+            doc.setTextColor(52, 211, 153);
+            doc.setFont('helvetica', 'bold');
+            doc.text(`STATUS: ${String(r.status || '').toUpperCase()}`, pageW - marginX - 4, y + 13.5, { align: 'right' });
+
+            y += 25;
+
+            // --- SEÇÃO 1: DADOS DO ATENDIMENTO (GRADE PROPORCIONAL) ---
+            doc.setTextColor(15, 23, 42);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.5);
+            doc.text('1. DADOS TÉCNICOS DO ATENDIMENTO', marginX, y);
+            y += 3;
+
+            const rows = [
+                [
+                    { label: 'OS', value: r.osNumber || '-' },
+                    { label: 'NOTA', value: r.notaNumber || '-' }
+                ],
+                [
+                    { label: 'SUPERVISOR', value: r.supervisor || '-' },
+                    { label: 'EQUIPE', value: r.equipe || '-' }
+                ],
+                [
+                    { label: 'POLÍGONO', value: r.poligono || '-' },
+                    { label: 'RESPONSÁVEL', value: r.technicianName || '-' }
+                ],
+                [
+                    { label: 'ATIVIDADE', value: r.finalActivity || '-', full: true }
+                ],
+                [
+                    { label: 'LOCAL / REF.', value: r.clientLocation || '-', full: true }
+                ],
+                [
+                    { label: 'GPS', value: r.gps ? `${r.gps.lat}, ${r.gps.lng} (±${r.gps.accuracy}m)` : 'Não registrado', full: true }
+                ]
+            ];
+
+            doc.setFontSize(8.5);
+            const labelW = 28;
+            const halfW = contentW / 2;
+
+            for (const row of rows) {
+                if (row.length === 1 && row[0].full) {
+                    const item = row[0];
+                    const valW = contentW - labelW - 6;
+                    const lines = doc.splitTextToSize(String(item.value), valW);
+                    const rowH = Math.max(7.5, lines.length * 4.2 + 3.2);
+                    ensureSpace(rowH);
+
+                    doc.setFillColor(241, 245, 249);
+                    doc.rect(marginX, y, labelW, rowH, 'F');
+                    doc.setDrawColor(203, 213, 225);
+                    doc.setLineWidth(0.25);
+                    doc.rect(marginX, y, contentW, rowH, 'S');
+                    doc.line(marginX + labelW, y, marginX + labelW, y + rowH);
+
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(71, 85, 105);
+                    doc.setFontSize(7.5);
+                    doc.text(item.label, marginX + 2.5, y + 4.8);
+
+                    doc.setFont('helvetica', item.label === 'ATIVIDADE' ? 'bold' : 'normal');
+                    doc.setTextColor(15, 23, 42);
+                    doc.setFontSize(8.5);
+                    doc.text(lines, marginX + labelW + 3, y + 4.9);
+                    y += rowH;
+                } else {
+                    const left = row[0];
+                    const right = row[1];
+                    const leftValW = halfW - labelW - 5;
+                    const rightValW = halfW - labelW - 5;
+                    const leftLines = doc.splitTextToSize(String(left.value), leftValW);
+                    const rightLines = doc.splitTextToSize(String(right.value), rightValW);
+                    const maxLines = Math.max(leftLines.length, rightLines.length);
+                    const rowH = Math.max(7.5, maxLines * 4.2 + 3.2);
+                    ensureSpace(rowH);
+
+                    doc.setFillColor(241, 245, 249);
+                    doc.rect(marginX, y, labelW, rowH, 'F');
+                    doc.rect(marginX + halfW, y, labelW, rowH, 'F');
+
+                    doc.setDrawColor(203, 213, 225);
+                    doc.setLineWidth(0.25);
+                    doc.rect(marginX, y, contentW, rowH, 'S');
+                    doc.line(marginX + labelW, y, marginX + labelW, y + rowH);
+                    doc.line(marginX + halfW, y, marginX + halfW, y + rowH);
+                    doc.line(marginX + halfW + labelW, y, marginX + halfW + labelW, y + rowH);
+
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(71, 85, 105);
+                    doc.setFontSize(7.5);
+                    doc.text(left.label, marginX + 2.5, y + 4.8);
+                    doc.text(right.label, marginX + halfW + 2.5, y + 4.8);
+
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(15, 23, 42);
+                    doc.setFontSize(8.5);
+                    doc.text(leftLines, marginX + labelW + 3, y + 4.9);
+                    doc.setFont('helvetica', 'normal');
+                    doc.text(rightLines, marginX + halfW + labelW + 3, y + 4.9);
+
+                    y += rowH;
+                }
+            }
+
+            y += 5;
+
+            // --- SEÇÃO 2: DESCRIÇÃO / OBSERVAÇÕES ---
+            ensureSpace(22);
+            doc.setTextColor(15, 23, 42);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.5);
+            doc.text('2. DESCRIÇÃO / OBSERVAÇÕES DO SERVIÇO', marginX, y);
+            y += 2.5;
+
+            const descText = r.description && r.description.trim()
+                ? r.description.trim()
+                : 'Nenhuma observação adicional informada.';
+            const descLines = doc.splitTextToSize(descText, contentW - 8);
+            const descBoxH = Math.max(14, descLines.length * 4.3 + 6);
+            ensureSpace(descBoxH + 4);
+
+            doc.setFillColor(248, 250, 252);
+            doc.setDrawColor(203, 213, 225);
+            doc.roundedRect(marginX, y, contentW, descBoxH, 2, 2, 'FD');
+
+            doc.setFont('helvetica', r.description && r.description.trim() ? 'normal' : 'italic');
+            doc.setTextColor(r.description && r.description.trim() ? 30 : 148, r.description && r.description.trim() ? 41 : 163, r.description && r.description.trim() ? 59 : 184);
+            doc.setFontSize(8.5);
+            doc.text(descLines, marginX + 4, y + 5.2);
+            y += descBoxH + 6;
+
+            // --- SEÇÃO 3: EVIDÊNCIAS FOTOGRÁFICAS (GRADE 2 COLUNAS PROPORCIONADA) ---
+            if (withPhotos && r.photos && r.photos.length > 0) {
+                ensureSpace(12);
+                doc.setTextColor(15, 23, 42);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(8.5);
+                doc.text(`3. EVIDÊNCIAS FOTOGRÁFICAS (${r.photos.length})`, marginX, y);
+                y += 3.5;
+
+                const gap = 5;
+                const cardW = (contentW - gap) / 2;
+                const imgBoxH = 54;
+                const cardH = imgBoxH + 14;
+
+                for (let i = 0; i < r.photos.length; i += 2) {
+                    ensureSpace(cardH + 3);
+
+                    for (let col = 0; col < 2; col++) {
+                        const idx = i + col;
+                        if (idx >= r.photos.length) break;
+
+                        const photo = r.photos[idx];
+                        const cx = marginX + col * (cardW + gap);
+
+                        doc.setFillColor(248, 250, 252);
+                        doc.setDrawColor(203, 213, 225);
+                        doc.roundedRect(cx, y, cardW, cardH, 2, 2, 'FD');
+
+                        doc.setFillColor(15, 23, 42);
+                        doc.roundedRect(cx + 2, y + 2, cardW - 4, imgBoxH, 1.5, 1.5, 'F');
+
+                        const loaded = await loadImageForPdf(photo.dataUrl);
+                        if (loaded) {
+                            const maxW = cardW - 6;
+                            const maxH = imgBoxH - 3;
+                            const scale = Math.min(maxW / loaded.width, maxH / loaded.height);
+                            const dw = loaded.width * scale;
+                            const dh = loaded.height * scale;
+                            const dx = cx + 3 + (maxW - dw) / 2;
+                            const dy = y + 3.5 + (maxH - dh) / 2;
+                            doc.addImage(loaded.dataUrl, 'JPEG', dx, dy, dw, dh);
+                        }
+
+                        const captionLabel = `Foto ${idx + 1} [${photo.stage || 'Registro'}]${photo.caption ? ': ' + photo.caption : ''}`;
+                        const capLines = doc.splitTextToSize(captionLabel, cardW - 5);
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(7.3);
+                        doc.setTextColor(30, 41, 59);
+                        doc.text(capLines.slice(0, 2), cx + 2.5, y + imgBoxH + 6.2);
+                    }
+
+                    y += cardH + 4;
+                }
+            }
+
+            // --- SEÇÃO 4: ASSINATURA DIGITAL ---
+            if (r.signature) {
+                const sigLoaded = await loadImageForPdf(r.signature);
+                if (sigLoaded) {
+                    const sigBlockH = 32;
+                    ensureSpace(sigBlockH + 4);
+                    y += 2;
+                    const sigW = 54;
+                    const sigH = 18;
+                    const sigX = (pageW - sigW) / 2;
+                    doc.addImage(sigLoaded.dataUrl, 'JPEG', sigX, y, sigW, sigH);
+                    doc.setDrawColor(100, 116, 139);
+                    doc.line(sigX - 8, y + sigH + 1.5, sigX + sigW + 8, y + sigH + 1.5);
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(7.8);
+                    doc.setTextColor(51, 65, 85);
+                    doc.text(`Assinatura Digital — ${r.technicianName || ''} (${r.equipe || ''})`, pageW / 2, y + sigH + 6, { align: 'center' });
+                    y += sigBlockH;
+                }
+            }
+
+            // --- RODAPÉ COM NUMERAÇÃO DE PÁGINAS ---
+            const totalPages = doc.internal.getNumberOfPages();
+            for (let p = 1; p <= totalPages; p++) {
+                doc.setPage(p);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(7);
+                doc.setTextColor(148, 163, 184);
+                doc.text(`CampoCheck • OS ${r.osNumber || ''} • Nota ${r.notaNumber || ''}`, marginX, pageH - 6);
+                doc.text(`Página ${p} de ${totalPages}`, pageW - marginX, pageH - 6, { align: 'right' });
+            }
+
+            return doc.output('blob');
+        }
+
         async function shareReportAsPDF() {
             const btnShare = document.getElementById('btn-share-pdf');
             const labelShare = document.getElementById('btn-share-pdf-label');
             const originalLabel = labelShare.textContent;
 
             const r = records.find(item => item.id === currentReportRecordId);
-            const safeOs = r ? String(r.osNumber || 'Relatorio').replace(/[^a-zA-Z0-9_-]/g, '_') : 'Relatorio';
-            const safeNota = r ? String(r.notaNumber || '').replace(/[^a-zA-Z0-9_-]/g, '_') : '';
+            if (!r) {
+                showToast('Abra um relatório antes de compartilhar o PDF.', 'error');
+                return;
+            }
+
+            const safeOs = String(r.osNumber || 'Relatorio').replace(/[^a-zA-Z0-9_-]/g, '_');
+            const safeNota = String(r.notaNumber || '').replace(/[^a-zA-Z0-9_-]/g, '_');
             const suffix = includePhotosInPdf ? 'ComFotos' : 'SemFotos';
             const pdfFileName = `CampoCheck_${safeOs}${safeNota ? '_' + safeNota : ''}_${suffix}.pdf`;
 
             btnShare.disabled = true;
-            labelShare.textContent = 'Gerando arquivo PDF...';
-
-            const sheet = document.getElementById('report-sheet');
-            const noPrintEls = sheet.querySelectorAll('.no-print');
-            const photosBlocks = sheet.querySelectorAll('.print-photos-block');
-
-            // Oculta botões internos e (se escolhido "Sem fotos") o bloco fotográfico antes de renderizar o PDF
-            noPrintEls.forEach(el => el.style.display = 'none');
-            if (!includePhotosInPdf) {
-                photosBlocks.forEach(el => el.style.display = 'none');
-            }
+            labelShare.textContent = 'Gerando PDF...';
 
             try {
-                if (typeof html2pdf === 'undefined') {
-                    throw new Error('Biblioteca PDF indisponível');
-                }
-
-                const opt = {
-                    margin: [8, 8, 8, 8],
-                    filename: pdfFileName,
-                    image: { type: 'jpeg', quality: 0.88 },
-                    html2canvas: { scale: 2, useCORS: true, logging: false, backgroundColor: '#ffffff' },
-                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                    pagebreak: { mode: ['css', 'legacy'], avoid: '.print-avoid-break' }
-                };
-
-                const pdfBlob = await html2pdf().set(opt).from(sheet).outputPdf('blob');
+                const pdfBlob = await buildProfessionalPdfBlob(r, includePhotosInPdf);
                 const pdfFile = new File([pdfBlob], pdfFileName, { type: 'application/pdf' });
 
-                // Usa o compartilhamento nativo do celular (WhatsApp, E-mail, Drive, Telegram, etc.)
                 if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
                     await navigator.share({
                         files: [pdfFile],
-                        title: `Relatório de Serviço — OS ${r ? r.osNumber : ''}`,
+                        title: `Relatório de Serviço — OS ${r.osNumber}`,
                         text: `Segue o relatório técnico em PDF (${includePhotosInPdf ? 'com fotos' : 'sem fotos'}).`
                     });
                     showToast('PDF compartilhado com sucesso!', 'success');
                 } else {
-                    // Fallback automático em navegadores desktop sem Web Share de arquivos: baixa o .pdf direto
                     const blobUrl = URL.createObjectURL(pdfBlob);
                     const a = document.createElement('a');
                     a.href = blobUrl;
@@ -790,20 +1078,16 @@
                     a.click();
                     document.body.removeChild(a);
                     setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
-                    showToast('PDF baixado! Pronto para enviar.', 'success');
+                    showToast('PDF baixado com sucesso!', 'success');
                 }
             } catch (err) {
                 if (err && err.name === 'AbortError') {
-                    // Usuário cancelou o menu de compartilhamento do celular
+                    // Usuário cancelou o menu de compartilhamento
                 } else {
                     console.error('Erro ao gerar/compartilhar PDF:', err);
-                    showToast('Abrindo opção de salvar PDF do aparelho...', 'info');
-                    window.print();
+                    showToast('Erro ao gerar PDF. Tente usar Imprimir / Salvar PDF.', 'error');
                 }
             } finally {
-                // Restaura visualização na tela
-                noPrintEls.forEach(el => el.style.display = '');
-                photosBlocks.forEach(el => el.style.display = '');
                 btnShare.disabled = false;
                 labelShare.textContent = originalLabel;
             }

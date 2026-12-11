@@ -543,7 +543,7 @@
 
     <!-- ==================== JAVASCRIPT ==================== -->
     <script>
-        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyY_ggiYCuzKQq1gDI67neu9c-YtKQRj-eljeZJJOfFhVyE758MNg9nMfkvnfVSuqjDmw/exec';
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz0fYT0a85wmk4Gv22p3AGsbCGYuBHS72QxgexQ_dT6THfKjBimGzCxMYTKhB_Y6Q1C7w/exec';
 
         const SESSION_KEY = 'campocheck_session_v1';
         const STORAGE_KEY = 'campocheck_records_v2';
@@ -634,7 +634,7 @@
             document.getElementById('app-shell').classList.remove('hidden');
 
             if (currentUser) {
-                document.getElementById('logged-user-info').textContent = `${currentUser.nome || currentUser.usuario} • ${currentUser.equipe || 'Campo'}`;
+                document.getElementById('logged-user-info').textContent = currentUser.nome || currentUser.usuario;
                 applyUserDefaultsToForm();
             }
 
@@ -650,7 +650,6 @@
         function applyUserDefaultsToForm() {
             if (!currentUser) return;
             if (currentUser.nome) document.getElementById('technician-name').value = currentUser.nome;
-            if (currentUser.equipe) document.getElementById('equipe').value = currentUser.equipe;
         }
 
         function logoutUser() {
@@ -698,7 +697,7 @@
                 viewHistory.classList.remove('hidden');
                 navHistory.className = 'flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-sm font-semibold transition bg-sky-500/20 text-sky-400 border border-sky-500/30 light:bg-sky-50 light:text-sky-700 light:border-sky-300';
                 navForm.className = 'flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-sm font-semibold transition text-slate-400 hover:text-white hover:bg-white/5 light:text-slate-600 light:hover:text-slate-900 light:hover:bg-slate-100';
-                mobHistory.className = 'relative flex flex-col items-center gap-1 py-1 px-4 rounded-xl text-sky-400 light:text-sky-600 font-semibold text-xs';
+                mobHistory.className = 'flex flex-col items-center gap-1 py-1 px-4 rounded-xl text-sky-400 light:text-sky-600 font-semibold text-xs';
                 mobForm.className = 'flex flex-col items-center gap-1 py-1 px-4 rounded-xl text-slate-400 light:text-slate-500 font-medium text-xs';
                 renderHistory();
             }
